@@ -51,7 +51,7 @@ jobs:
   create_stack:
     name: Create Stack
     needs: [ preparation ]
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         stacks: ${{ fromJSON(needs.preparation.outputs.stacks) }}
