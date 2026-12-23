@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/sclevine/spec"
 
 	. "github.com/onsi/gomega"
@@ -23,8 +22,6 @@ func testBuildpackIntegrationTinyImagesNoStacks(t *testing.T, context spec.G, it
 		buildPlanBuildpack string
 		goDistBuildpack    string
 
-		builderConfigFilepath string
-
 		pack    occam.Pack
 		docker  occam.Docker
 		source  string
@@ -34,9 +31,7 @@ func testBuildpackIntegrationTinyImagesNoStacks(t *testing.T, context spec.G, it
 		image     occam.Image
 		container occam.Container
 
-		buildImageID      string
-		builderRunImageID string
-		runImageID        string
+		runImageID string
 	)
 
 	it.Before(func() {
@@ -44,6 +39,8 @@ func testBuildpackIntegrationTinyImagesNoStacks(t *testing.T, context spec.G, it
 
 		pack = occam.NewPack().WithVerbose()
 		docker = occam.NewDocker()
+		builder = shared.BaseBuilderNoStacks
+		runImageID = shared.TinyRunImageNoStacks
 
 		name, err = occam.RandomName()
 		Expect(err).NotTo(HaveOccurred())
@@ -53,57 +50,12 @@ func testBuildpackIntegrationTinyImagesNoStacks(t *testing.T, context spec.G, it
 
 		source, err = occam.Source(filepath.Join("integration", "testdata", "go_simple_app"))
 		Expect(err).NotTo(HaveOccurred())
-
-		builderConfigFile, err := os.CreateTemp("", "builder.toml")
-		Expect(err).NotTo(HaveOccurred())
-		builderConfigFilepath = builderConfigFile.Name()
-
-		buildImageID = fmt.Sprintf("%s/resolute-base-build-image-no-stacks-%s", RegistryUrl, uuid.NewString())
-		builderRunImageID = fmt.Sprintf("%s/resolute-base-run-image-no-stacks-%s", RegistryUrl, uuid.NewString())
-		runImageID = fmt.Sprintf("%s/resolute-tiny-run-image-no-stacks-%s", RegistryUrl, uuid.NewString())
-
-		_, err = fmt.Fprintf(builderConfigFile, `
-[build]
-  image = "%s:latest"
-
-[run]
-
-  [[run.images]]
-    image = "%s:latest"
-
-[[targets]]
-  arch = "amd64"
-  os = "linux"
-
-[[targets]]
-  arch = "arm64"
-  os = "linux"
-`,
-			buildImageID,
-			builderRunImageID,
-		)
-		Expect(err).NotTo(HaveOccurred())
-
-		Expect(archiveToDaemon(baseImagesNoStacks.BuildArchive, buildImageID)).To(Succeed())
-		Expect(archiveToDaemon(baseImagesNoStacks.RunArchive, builderRunImageID)).To(Succeed())
-		Expect(archiveToDaemon(tinyImagesNoStacks.RunArchive, runImageID)).To(Succeed())
-
-		builder = fmt.Sprintf("builder-%s", uuid.NewString())
-		logs, err := createBuilder(builderConfigFilepath, builder)
-		Expect(err).NotTo(HaveOccurred(), logs)
 	})
 
 	it.After(func() {
 		Expect(docker.Container.Remove.Execute(container.ID)).To(Succeed())
 		Expect(docker.Image.Remove.Execute(image.ID)).To(Succeed())
 		Expect(docker.Volume.Remove.Execute(occam.CacheVolumeNames(name))).To(Succeed())
-
-		Expect(docker.Image.Remove.Execute(builder)).To(Succeed())
-		Expect(os.RemoveAll(builderConfigFilepath)).To(Succeed())
-
-		Expect(docker.Image.Remove.Execute(buildImageID)).To(Succeed())
-		Expect(docker.Image.Remove.Execute(builderRunImageID)).To(Succeed())
-		Expect(docker.Image.Remove.Execute(runImageID)).To(Succeed())
 
 		Expect(os.RemoveAll(source)).To(Succeed())
 	})
