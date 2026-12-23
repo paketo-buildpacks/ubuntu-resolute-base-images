@@ -85,12 +85,16 @@ func TestAcceptance(t *testing.T) {
 	suite("MetadataBaseImagesNoStacks", testMetadataBaseImagesNoStacks)
 	suite("MetadataTinyImagesNoStacks", testMetadataTinyImagesNoStacks)
 	suite("MetadataStaticImagesNoStacks", testMetadataStaticImagesNoStacks)
-	suite("BuildpackIntegrationBaseImages", testBuildpackIntegrationBaseImages)
-	suite("BuildpackIntegrationTinyImages", testBuildpackIntegrationTinyImages)
-	suite("BuildpackIntegrationStaticImages", testBuildpackIntegrationStaticImages)
-	suite("BuildpackIntegrationBaseImagesNoStacks", testBuildpackIntegrationBaseImagesNoStacks)
-	suite("BuildpackIntegrationTinyImagesNoStacks", testBuildpackIntegrationTinyImagesNoStacks)
-	suite("BuildpackIntegrationStaticImagesNoStacks", testBuildpackIntegrationStaticImagesNoStacks)
+	// Buildpack integration tests share the local registry and Docker daemon,
+	// and multiple tests push and pull the same image content. Run them
+	// sequentially to avoid concurrent image writes racing in the registry and
+	// Docker's image store.
+	suite("BuildpackIntegrationBaseImages", testBuildpackIntegrationBaseImages, spec.Sequential())
+	suite("BuildpackIntegrationTinyImages", testBuildpackIntegrationTinyImages, spec.Sequential())
+	suite("BuildpackIntegrationStaticImages", testBuildpackIntegrationStaticImages, spec.Sequential())
+	suite("BuildpackIntegrationBaseImagesNoStacks", testBuildpackIntegrationBaseImagesNoStacks, spec.Sequential())
+	suite("BuildpackIntegrationTinyImagesNoStacks", testBuildpackIntegrationTinyImagesNoStacks, spec.Sequential())
+	suite("BuildpackIntegrationStaticImagesNoStacks", testBuildpackIntegrationStaticImagesNoStacks, spec.Sequential())
 	suite.Run(t)
 }
 
