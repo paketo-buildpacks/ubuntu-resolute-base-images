@@ -51,7 +51,7 @@ jobs:
   create_stack:
     name: Create Stack
     needs: [ preparation ]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       matrix:
         stacks: ${{ fromJSON(needs.preparation.outputs.stacks) }}
@@ -105,15 +105,6 @@ jobs:
 
     - name: Checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-    # Docker 29.4.2 on ubuntu-26.04 uses the containerd image store, which has a
-    # bug that breaks pack's base layer export. Use the classic image store
-    # until the runner image ships Docker 29.9.0+:
-    # https://github.com/buildpacks/pack/issues/2747
-    - name: Disable containerd image store
-      run: |
-        echo '{"features": {"containerd-snapshotter": false}}' | sudo tee /etc/docker/daemon.json
-        sudo systemctl restart docker
 
     - name: Download Build Image(s)
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
